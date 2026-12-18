@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>QR Security & Fraud Detection</title>
+  <style>
+    body { font-family: Arial, sans-serif; max-width: 900px; margin: 30px auto; padding: 0 16px; background: #f6f8fa; color: #1f2328; }
+    .card { background: #fff; border: 1px solid #d0d7de; border-radius: 8px; padding: 18px; margin-bottom: 16px; }
+    input, button { padding: 10px 12px; font-size: 14px; border-radius: 6px; }
+    input { width: 70%; border: 1px solid #afb8c1; }
+    button { background: #1f883d; color: #fff; border: none; cursor: pointer; }
+    .badge { display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: bold; background: #ddf4ff; color: #0969da; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { border-bottom: 1px solid #e5e7eb; padding: 8px; text-align: left; }
+    .muted { color: #57606a; font-size: 13px; }
+  </style>
+</head>
+<body>
+  <h2>AI-Based Multi-Layer QR Security System</h2>
+  <p class="muted">Frontend UI (Deepika) — Backend: <code>qr_security</code> (Arshitha) &amp; <code>domain_ai</code> (Teena)</p>
+
+  <div class="card">
+    <h3>1. Scan QR Payload / URL</h3>
+    <input id="qrInput" type="text" placeholder="Enter URL or QR payload (e.g. https://example.com)" />
+    <button onclick="checkQR()">Scan &amp; Check</button>
+    <div id="resultBox" style="margin-top:14px;" class="muted">No scan yet.</div>
+  </div>
+
+  <div class="card">
+    <h3>2. Scan History (Preview)</h3>
+    <table>
+      <thead>
+        <tr><th>Payload</th><th>Status</th><th>Risk Score</th></tr>
+      </thead>
+      <tbody id="historyBody">
+        <tr><td colspan="3" class="muted">Connected after backend /logs API is ready.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="card">
+    <h3>3. GitHub Commits Activity</h3>
+    <div id="commitsBox" class="muted">Loading commits...</div>
+  </div>
+
+  <script>
+    const OWNER = "deepikaa015";
+    const REPO = "qr-code-security-system";
+
+    function checkQR() {
+      const val = document.getElementById("qrInput").value.trim();
+      const box = document.getElementById("resultBox");
+      if (!val) {
+        box.innerHTML = '<span class="muted">Please enter a URL or QR payload.</span>';
+        return;
+      }
+      const isHttps = val.startsWith("https://");
+      const score = isHttps ? 20 : 75;
+      const status = isHttps ? "Low Risk (Preview)" : "Suspicious (Preview)";
+      box.innerHTML = `<span class="badge">${status}</span> — Risk Score: <b>${score}/100</b> <div class="muted">Payload: ${val}</div>`;
+
+      const tbody = document.getElementById("historyBody");
+      if (tbody.querySelector("td[colspan]")) tbody.innerHTML = "";
+      tbody.innerHTML = `<tr><td>${val}</td><td>${status}</td><td>${score}</td></tr>` + tbody.innerHTML;
+    }
+
+    async function loadCommits() {
+      const box = document.getElementById("commitsBox");
+      try {
+        const res = await fetch(`https://api.github.com/repos/${OWNER}/${REPO}/commits?per_page=8`);
+        if (!res.ok) throw new Error("Private repo or rate limit");
+        const commits = await res.json();
+        box.innerHTML = commits.map(c =>
+          `<div style="padding:6px 0;border-bottom:1px solid #eee;">
+            <b>${c.commit.author.name}</b>: ${c.commit.message}
+            <span class="muted">(${c.sha.slice(0, 7)})</span>
+          </div>`
+        ).join("");
+      } catch (e) {
+        box.innerHTML = "Private repo-ஆ இருக்கலாம் — GitHub-ல commits பார்க்க <a href='https://github.com/deepikaa015/qr-code-security-system/commits' target='_blank'>Commits page</a> திறக்கவும்.";
+      }
+    }
+    loadCommits();
+  </script>
+</body>
+</html>
