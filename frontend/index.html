@@ -5,15 +5,19 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>QR Security & Fraud Detection</title>
   <style>
-    body { font-family: Arial, sans-serif; max-width: 900px; margin: 30px auto; padding: 0 16px; background: #f6f8fa; color: #1f2328; }
+    body { font-family: Arial, sans-serif; max-width: 920px; margin: 30px auto; padding: 0 16px; background: #f6f8fa; color: #1f2328; }
     .card { background: #fff; border: 1px solid #d0d7de; border-radius: 8px; padding: 18px; margin-bottom: 16px; }
     input, button { padding: 10px 12px; font-size: 14px; border-radius: 6px; }
     input { width: 70%; border: 1px solid #afb8c1; }
     button { background: #1f883d; color: #fff; border: none; cursor: pointer; }
+    .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 14px; }
+    .layer { border: 1px solid #e5e7eb; border-radius: 8px; padding: 12px; background: #f9fafb; }
+    .layer h4 { margin: 0 0 6px 0; font-size: 13px; color: #0969da; }
     .badge { display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: bold; background: #ddf4ff; color: #0969da; }
     table { width: 100%; border-collapse: collapse; font-size: 13px; }
     th, td { border-bottom: 1px solid #e5e7eb; padding: 8px; text-align: left; }
     .muted { color: #57606a; font-size: 13px; }
+    @media (max-width: 720px) { .grid { grid-template-columns: 1fr; } input { width: 100%; margin-bottom: 8px; } }
   </style>
 </head>
 <body>
@@ -23,17 +27,32 @@
     <h3>1. Scan QR Payload / URL</h3>
     <input id="qrInput" type="text" placeholder="Enter URL or QR payload (e.g. https://example.com)" />
     <button onclick="checkQR()">Scan &amp; Check</button>
-    <div id="resultBox" style="margin-top:14px;" class="muted">No scan yet.</div>
+    <div id="summaryBox" style="margin-top:14px;" class="muted">No scan yet.</div>
+
+    <div class="grid">
+      <div class="layer">
+        <h4>Layer 1: QR Security</h4>
+        <div id="qrLayer" class="muted">Pending validator output</div>
+      </div>
+      <div class="layer">
+        <h4>Layer 2: Domain AI</h4>
+        <div id="aiLayer" class="muted">Pending classifier output</div>
+      </div>
+      <div class="layer">
+        <h4>Layer 3: Risk Engine</h4>
+        <div id="riskLayer" class="muted">Pending combined score</div>
+      </div>
+    </div>
   </div>
 
   <div class="card">
     <h3>2. Scan History (Preview)</h3>
     <table>
       <thead>
-        <tr><th>Payload</th><th>Status</th><th>Risk Score</th></tr>
+        <tr><th>Payload</th><th>QR Security</th><th>Domain AI</th><th>Risk Score</th></tr>
       </thead>
       <tbody id="historyBody">
-        <tr><td colspan="3" class="muted">Connected after backend /logs API is ready.</td></tr>
+        <tr><td colspan="4" class="muted">Connected after backend /logs API is ready.</td></tr>
       </tbody>
     </table>
   </div>
@@ -49,19 +68,27 @@
 
     function checkQR() {
       const val = document.getElementById("qrInput").value.trim();
-      const box = document.getElementById("resultBox");
+      const summary = document.getElementById("summaryBox");
       if (!val) {
-        box.innerHTML = '<span class="muted">Please enter a URL or QR payload.</span>';
+        summary.innerHTML = '<span class="muted">Please enter a URL or QR payload.</span>';
         return;
       }
+
       const isHttps = val.startsWith("https://");
-      const score = isHttps ? 20 : 75;
-      const status = isHttps ? "Low Risk (Preview)" : "Suspicious (Preview)";
-      box.innerHTML = `<span class="badge">${status}</span> — Risk Score: <b>${score}/100</b> <div class="muted">Payload: ${val}</div>`;
+      const hasShortener = /(bit\.ly|tinyurl|t\.co|goo\.gl)/i.test(val);
+      const qrStatus = isHttps ? "PASS (HTTPS)" : "WARN (Non-HTTPS)";
+      const aiStatus = hasShortener ? "FLAGGED (Shortener)" : (isHttps ? "BENIGN (Preview)" : "SUSPICIOUS (Preview)");
+      const score = isHttps ? (hasShortener ? 55 : 20) : 80;
+      const verdict = score >= 70 ? "High Risk (Preview)" : (score >= 45 ? "Medium Risk (Preview)" : "Low Risk (Preview)");
+
+      summary.innerHTML = `<span class="badge">${verdict}</span> — Combined Risk: <b>${score}/100</b>`;
+      document.getElementById("qrLayer").innerHTML = `<b>${qrStatus}</b><div class="muted">Format &amp; transport check</div>`;
+      document.getElementById("aiLayer").innerHTML = `<b>${aiStatus}</b><div class="muted">Domain pattern preview</div>`;
+      document.getElementById("riskLayer").innerHTML = `<b>${score}/100</b><div class="muted">Weighted score preview</div>`;
 
       const tbody = document.getElementById("historyBody");
       if (tbody.querySelector("td[colspan]")) tbody.innerHTML = "";
-      tbody.innerHTML = `<tr><td>${val}</td><td>${status}</td><td>${score}</td></tr>` + tbody.innerHTML;
+      tbody.innerHTML = `<tr><td>${val}</td><td>${qrStatus}</td><td>${aiStatus}</td><td>${score}/100</td></tr>` + tbody.innerHTML;
     }
 
     async function loadCommits() {
