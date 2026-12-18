@@ -1,0 +1,15 @@
+fastapi
+uvicorn
+sqlalchemy
+httpx
+dnspython
+beautifulsoup4
+tldextract
+opencv-python
+pyzbar
+Pillow
+scikit-learn
+pandas
+numpy
+rapidfuzz
+joblib
